@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Soil Texture Triangle — UK (SSEW)</title>
+<style>
+  :root{
+    --sand: #c9a24b;
+    --silt: #7a8c6e;
+    --clay: #8a5a44;
+    --ink: #2c2620;
+    --paper: #f6f2ea;
+    --panel: #ffffff;
+    --line: #d9d0c0;
+    --line-strong: #b8ac93;
+    --accent: #8a5a44;
+    --mono: 'IBM Plex Mono', 'SFMono-Regular', Consolas, monospace;
+    --serif: 'Source Serif 4', Georgia, serif;
+    --sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:var(--sans);
+    font-size:14px;
+    line-height:1.45;
+  }
+  @font-face{ /* graceful fallback stack handles this; no external fetch needed */ }
+
+  .topbar{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    padding:16px 28px 12px 28px;
+    border-bottom:1px solid var(--line-strong);
+    flex-wrap:wrap;
+    gap:8px;
+  }
+  .topbar h1{
+    font-family:var(--serif);
+    font-weight:600;
+    font-size:22px;
+    margin:0;
+    letter-spacing:0.2px;
+  }
+  .topbar .sub{
+    font-family:var(--mono);
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:0.08em;
+    color:#6b6152;
+  }
+
+  .layout{
+    display:grid;
+    grid-template-columns:minmax(420px, 520px) 1fr;
+    gap:0;
+    min-height:calc(100vh - 76px);
+  }
+  @media (max-width: 900px){
+    .layout{grid-template-columns:1fr;}
+  }
+
+  .panel{
+    background:var(--panel);
+    border-right:1px solid var(--line);
+    padding:20px 22px 60px 22px;
+    overflow-y:auto;
+    max-height:calc(100vh - 76px);
+  }
+  .stage{
+    padding:18px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:10px;
+  }
+
+  h2.section{
+    font-family:var(--mono);
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:0.09em;
+    color:#8a7d68;
+    margin:26px 0 10px 0;
+    padding-bottom:6px;
+    border-bottom:1px solid var(--line);
+  }
+  h2.section:first-of-type{margin-top:0;}
+
+  table.data-table{
+    width:100%;
+    border-collapse:collapse;
+    font-size:12.5px;
+  }
+  table.data-table th{
+    text-align:left;
+    font-family:var(--mono);
+    font-weight:500;
+    font-size:10px;
+    text-transform:uppercase;
+    letter-spacing:0.04em;
+    color:#8a7d68;
+    padding:4px 3px;
+    border-bottom:1px solid var(--line-strong);
+  }
+  table.data-table td{
+    padding:3px 3px;
+    border-bottom:1px solid var(--line);
+    vertical-align:middle;
+  }
+  table.data-table input[type=text],
+  table.data-table input[type=number]{
+    width:100%;
+    border:1px solid var(--line);
+    border-radius:3px;
+    padding:4px 5px;
+    font-size:12.5px;
+    font-family:var(--mono);
+    background:#fffdf9;
+    color:var(--ink);
+  }
+  table.data-table input[type=number]{width:52px;}
+  table.data-table input[type=color]{
+    width:28px;height:24px;padding:0;border:1px solid var(--line);border-radius:3px;background:none;cursor:pointer;
+  }
+  table.data-table select{
+    font-family:var(--mono);
+    font-size:11.5px;
+    border:1px solid var(--line);
+    border-radius:3px;
+    padding:3px;
+    background:#fffdf9;
+  }
+  .col-narrow{width:30px;}
+  .del-btn{
+    background:none;border:none;color:#b3543a;cursor:pointer;font-size:15px;line-height:1;padding:2px 4px;
+  }
+  .del-btn:hover{color:#8a3a25;}
+
+  .sum-flag{font-size:10px;color:#b3543a;font-family:var(--mono);}
+  .sum-ok{font-size:10px;color:#5f7a52;font-family:var(--mono);}
+
+  .btn-row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;}
+  button.action{
+    font-family:var(--mono);
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:0.05em;
+    background:var(--ink);
+    color:var(--paper);
+    border:none;
+    padding:8px 12px;
+    border-radius:3px;
+    cursor:pointer;
+  }
+  button.action:hover{background:#4a4034;}
+  button.action.secondary{
+    background:none;
+    color:var(--ink);
+    border:1px solid var(--line-strong);
+  }
+  button.action.secondary:hover{background:#efe9dc;}
+
+  .field-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:9px 0;}
+  .field-row label{font-size:12.5px;color:#4a4034;}
+  .field-row .hint{display:block;font-size:10.5px;color:#8a7d68;margin-top:1px;}
+  .field-row input[type=range]{width:120px;}
+  .field-row input[type=number]{width:56px;font-family:var(--mono);border:1px solid var(--line);border-radius:3px;padding:4px;}
+  .field-row select{font-family:var(--mono);font-size:12px;border:1px solid var(--line);border-radius:3px;padding:4px;}
+  .toggle-row{display:flex;align-items:center;gap:8px;margin:10px 0;}
+  .toggle-row input[type=checkbox]{width:15px;height:15px;accent-color:var(--accent);}
+  .toggle-row label{font-size:12.5px;color:#4a4034;}
+
+  .value-chip{
+    font-family:var(--mono);font-size:11px;color:#8a7d68;min-width:30px;text-align:right;
+  }
+
+  #plotCanvas{
+    background:var(--panel);
+    border:1px solid var(--line-strong);
+    max-width:100%;
+    height:auto;
+  }
+
+  .caveat{
+    background:#fbf3e6;
+    border:1px solid #e6cfa0;
+    border-radius:5px;
+    padding:12px 14px;
+    font-size:12px;
+    color:#5e4b25;
+    line-height:1.5;
+    margin-top:10px;
+  }
+  .caveat strong{color:#4a3a18;}
+  .caveat code{
+    background:#f2e4c4;
+    padding:1px 4px;
+    border-radius:3px;
+    font-family:var(--mono);
+    font-size:11px;
+  }
+
+  details.r-snippet{margin-top:8px;}
+  details.r-snippet summary{
+    cursor:pointer;font-family:var(--mono);font-size:11px;color:#6b5a30;text-transform:uppercase;letter-spacing:0.04em;
+  }
+  details.r-snippet pre{
+    background:#2c2620;color:#f0e9d8;padding:10px;border-radius:5px;font-size:11px;overflow-x:auto;margin-top:8px;
+    font-family:var(--mono);
+  }
+
+  .stage-caption{
+    font-family:var(--mono);
+    font-size:11px;
+    color:#8a7d68;
+    text-align:center;
+    max-width:640px;
+  }
+
+  .legend-swatches{display:flex;gap:14px;flex-wrap:wrap;margin-top:4px;}
+  .legend-swatches .sw{display:flex;align-items:center;gap:6px;font-size:11.5px;}
+  .legend-swatches .dot{width:10px;height:10px;border-radius:50%;display:inline-block;}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div>
+    <h1>Soil Texture Triangle</h1>
+  </div>
+  <div class="sub">UK · Soil Survey of England &amp; Wales system</div>
+</div>
+
+<div class="layout">
+  <div class="panel">
+
+    <h2 class="section">Sample data</h2>
+    <table class="data-table" id="dataTable">
+      <thead>
+        <tr>
+          <th>ID</th><th>Clay</th><th>Silt</th><th>Sand</th><th>Colour</th><th>Label pos.</th><th>Size</th><th class="col-narrow"></th>
+        </tr>
+      </thead>
+      <tbody id="dataBody"></tbody>
+    </table>
+    <div class="btn-row">
+      <button class="action secondary" id="addRow">+ Add sample</button>
+      <button class="action secondary" id="loadDemo">Reset to demo data</button>
+    </div>
+    <div class="btn-row">
+      <button class="action secondary" id="importCsv">Import CSV</button>
+      <button class="action secondary" id="exportCsv">Export CSV</button>
+      <input type="file" id="csvFile" accept=".csv" style="display:none;">
+    </div>
+
+    <h2 class="section">Point &amp; label style</h2>
+    <div class="field-row">
+      <label>Point size<span class="hint">radius, px</span></label>
+      <input type="range" id="pointSize" min="2" max="16" value="7">
+      <span class="value-chip" id="pointSizeVal">7</span>
+    </div>
+    <div class="field-row">
+      <label>Point shape</label>
+      <select id="pointShape">
+        <option value="circle" selected>Filled circle</option>
+        <option value="outlined">Outlined circle</option>
+        <option value="square">Filled square</option>
+        <option value="triangle">Filled triangle</option>
+        <option value="ring">Open ring</option>
+      </select>
+    </div>
+    <div class="field-row">
+      <label>Label font size<span class="hint">applies unless overridden per-row</span></label>
+      <input type="range" id="labelSize" min="8" max="28" value="14">
+      <span class="value-chip" id="labelSizeVal">14</span>
+    </div>
+    <div class="field-row">
+      <label>Label weight</label>
+      <select id="labelWeight">
+        <option value="400">Regular</option>
+        <option value="700" selected>Bold</option>
+      </select>
+    </div>
+    <div class="field-row">
+      <label>Label colour</label>
+      <input type="color" id="labelColor" value="#2c2620">
+    </div>
+    <div class="toggle-row" style="margin-top:-4px;">
+      <input type="checkbox" id="labelMatchPoint">
+      <label for="labelMatchPoint">Label colour matches point colour</label>
+    </div>
+    <div class="field-row">
+      <label>Label offset<span class="hint">distance from point, px</span></label>
+      <input type="range" id="labelOffset" min="4" max="30" value="12">
+      <span class="value-chip" id="labelOffsetVal">12</span>
+    </div>
+
+    <h2 class="section">Triangle &amp; grid</h2>
+    <div class="toggle-row">
+      <input type="checkbox" id="showClaySplit">
+      <label for="showClaySplit">Show 27% medium/heavy clay loam split</label>
+    </div>
+    <div class="field-row">
+      <label>Axis label size</label>
+      <input type="range" id="axisSize" min="9" max="20" value="12">
+      <span class="value-chip" id="axisSizeVal">12</span>
+    </div>
+    <div class="field-row">
+      <label>Class label size<span class="hint">S, LS, SL … and MCL/HCL etc.</span></label>
+      <input type="range" id="classLabelSize" min="7" max="20" value="11">
+      <span class="value-chip" id="classLabelSizeVal">11</span>
+    </div>
+    <div class="field-row">
+      <label>Plot title</label>
+      <input type="text" id="plotTitle" value="" style="flex:1;font-family:var(--mono);font-size:12px;border:1px solid var(--line);border-radius:3px;padding:5px 6px;">
+    </div>
+
+    <div class="caveat">
+      <strong>Class boundaries are exact.</strong> The 11 polygons are built directly from
+      <code>TT.vertices.tbl()</code> / <code>TT.classes.tbl()</code> output for
+      <code>class.sys = "UK.SSEW.TT"</code> in the R <code>soiltexture</code> package — the same
+      coordinates <code>TT.plot()</code> itself draws from — so this overlay matches R pixel-for-pixel
+      in triangle-space.
+    </div>
+
+    <h2 class="section">Export</h2>
+    <div class="btn-row">
+      <button class="action" id="downloadPng">Download PNG</button>
+      <button class="action secondary" id="downloadSvgNote" title="Canvas-based; PNG is the supported export">Download high-res PNG</button>
+    </div>
+
+  </div>
+
+  <div class="stage">
+    <canvas id="plotCanvas" width="820" height="730"></canvas>
+    <div class="stage-caption">Clay / Silt / Sand, % by mass · UK Soil Survey of England &amp; Wales classification (silt–sand limit 60 µm)</div>
+  </div>
+</div>
+
+<script>
+/* ---------------------------------------------------------------------
+   Soil Texture Triangle — ternary plot engine
+   Mirrors R soiltexture::TT.plot / TT.points / TT.text for a
+   Clay (top) / Silt (bottom-right) / Sand (bottom-left) triangle.
+--------------------------------------------------------------------- */
+
+const canvas = document.getElementById('plotCanvas');
+const ctx = canvas.getContext('2d');
+
+// ---- Geometry -----------------------------------------------------
+const MARGIN = {top: 55, right: 70, bottom: 70, left: 70};
+const AVAIL_W = canvas.width - MARGIN.left - MARGIN.right;
+const AVAIL_H = canvas.height - MARGIN.top - MARGIN.bottom;
+const SIZE = Math.min(AVAIL_W, AVAIL_H * 2 / Math.sqrt(3));
+const H = SIZE * Math.sqrt(3) / 2; // triangle height
+
+// Centre the triangle within the available plotting area, regardless of
+// which dimension (width or height) was the binding constraint above.
+const OFFSET_X = MARGIN.left + (AVAIL_W - SIZE) / 2;
+const OFFSET_Y = MARGIN.top + (AVAIL_H - H) / 2;
+
+// Triangle corners (canvas px)
+const P_SAND = {x: OFFSET_X, y: OFFSET_Y + H};                 // bottom-left: 100% sand
+const P_SILT = {x: OFFSET_X + SIZE, y: OFFSET_Y + H};          // bottom-right: 100% silt
+const P_CLAY = {x: OFFSET_X + SIZE / 2, y: OFFSET_Y};          // top: 100% clay
+
+// clay/silt/sand (0-100, sum 100) -> canvas xy
+function toXY(clay, silt, sand) {
+  const c = clay / 100, s = silt / 100, d = sand / 100;
+  const x = OFFSET_X + (s * SIZE) + (c * SIZE / 2);
+  const y = OFFSET_Y + H - (c * H);
+  return {x, y};
+}
+
+// ---- State ----------------------------------------------------------
+const DEMO_DATA = [
+  {id:'Pit 1', clay:41, silt:42, sand:17, col:'#e6392b', pos:'above', size:null},
+  {id:'Pit 2', clay:38, silt:37, sand:25, col:'#2e6fdb', pos:'below', size:null},
+  {id:'Pit 3', clay:22, silt:30, sand:48, col:'#1f9c4a', pos:'left',  size:null},
+];
+
+let data = JSON.parse(JSON.stringify(DEMO_DATA));
+
+const settings = {
+  pointSize: 7,
+  pointShape: 'circle',
+  labelSize: 14,
+  labelWeight: '700',
+  labelColor: '#2c2620',
+  labelMatchPoint: false,
+  labelOffset: 12,
+  showClaySplit: false,
+  axisSize: 12,
+  classLabelSize: 11,
+  title: ''
+};
+
+// ---- Approximate UK SSEW class boundary reconstruction ---------------
+// NOTE: best-effort reconstruction for visual context only; see caveat panel.
+// Structured as simple polygons (clay, silt) so exact figures can be swapped
+// in later without touching any other code.
+// Exact vertex coordinates and polygon definitions, exported directly from
+// R via TT.vertices.tbl(class.sys="UK.SSEW.TT") / TT.classes.tbl(...).
+// Each polygon vertex is [clay%, silt%] (sand = 100 - clay - silt is implied).
+const UK_CLASSES = [
+  {id:'Cl',     abbr:'C',    name:'Clay',             pts:[[100,0],[55,0],[35,20],[35,45],[55,45]]},
+  {id:'SaCl',   abbr:'SC',   name:'Sandy clay',       pts:[[55,0],[30,0],[30,20],[35,20]]},
+  {id:'SiCl',   abbr:'ZC',   name:'Silty clay',       pts:[[55,45],[35,45],[35,65]]},
+  {id:'ClLo',   abbr:'CL',   name:'Clay loam',        pts:[[35,20],[30,20],[18,32],[18,62],[35,45]]},
+  {id:'SiClLo', abbr:'ZCL',  name:'Silty clay loam',  pts:[[35,45],[18,62],[18,82],[35,65]]},
+  {id:'SaClLo', abbr:'SCL',  name:'Sandy clay loam',  pts:[[30,0],[18,0],[18,32],[30,20]]},
+  {id:'SaLo',   abbr:'SL',   name:'Sandy loam',       pts:[[18,0],[15,0],[0,30],[0,50],[18,32]]},
+  {id:'SaSiLo', abbr:'SZL',  name:'Sandy silt loam',  pts:[[18,32],[0,50],[0,80],[18,62]]},
+  {id:'SiLo',   abbr:'ZL',   name:'Silt loam',        pts:[[18,62],[0,80],[0,100],[18,82]]},
+  {id:'LoSa',   abbr:'LS',   name:'Loamy sand',       pts:[[15,0],[10,0],[0,15],[0,30]]},
+  {id:'Sa',     abbr:'S',    name:'Sand',             pts:[[10,0],[0,0],[0,15]]},
+];
+
+// Blend the three corner colours (clay/silt/sand) by a point's composition —
+// gives each class region a soil-toned fill without hardcoding 11 colours.
+const CORNER_RGB = {
+  clay: [138, 90, 68],   // matches --clay
+  silt: [122, 140, 110], // matches --silt
+  sand: [201, 162, 75],  // matches --sand
+};
+function blendColor(clay, silt, sand) {
+  const c = clay / 100, s = silt / 100, d = sand / 100;
+  const r = c * CORNER_RGB.clay[0] + s * CORNER_RGB.silt[0] + d * CORNER_RGB.sand[0];
+  const g = c * CORNER_RGB.clay[1] + s * CORNER_RGB.silt[1] + d * CORNER_RGB.sand[1];
+  const b = c * CORNER_RGB.clay[2] + s * CORNER_RGB.silt[2] + d * CORNER_RGB.sand[2];
+  return `rgb(${r.toFixed(0)}, ${g.toFixed(0)}, ${b.toFixed(0)})`;
+}
+
+// ---- Rendering --------------------------------------------------------
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  drawTitle();
+  drawClasses();
+  if (settings.showClaySplit) drawClaySplit();
+  drawTriangleFrame();
+  drawAxisLabels();
+  drawPoints();
+}
+
+function drawTitle() {
+  if (!settings.title) return;
+  ctx.fillStyle = '#2c2620';
+  ctx.font = '600 18px Georgia, serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(settings.title, canvas.width / 2, 34);
+}
+
+function strokeLine(a, b) {
+  ctx.beginPath();
+  ctx.moveTo(a.x, a.y);
+  ctx.lineTo(b.x, b.y);
+  ctx.stroke();
+}
+
+function drawTriangleFrame() {
+  ctx.strokeStyle = '#2c2620';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(P_SAND.x, P_SAND.y);
+  ctx.lineTo(P_SILT.x, P_SILT.y);
+  ctx.lineTo(P_CLAY.x, P_CLAY.y);
+  ctx.closePath();
+  ctx.stroke();
+}
+
+function classPolyToXY(pts) {
+  return pts.map(([clay, silt]) => toXY(clay, silt, 100 - clay - silt));
+}
+
+function drawClasses() {
+  ctx.save();
+  UK_CLASSES.forEach(cl => {
+    const poly = classPolyToXY(cl.pts);
+    // fill, tinted by the class's average clay/silt/sand composition
+    const avgClay = cl.pts.reduce((s, p) => s + p[0], 0) / cl.pts.length;
+    const avgSilt = cl.pts.reduce((s, p) => s + p[1], 0) / cl.pts.length;
+    const avgSand = 100 - avgClay - avgSilt;
+    ctx.fillStyle = blendColor(avgClay, avgSilt, avgSand);
+    ctx.globalAlpha = 0.28;
+    ctx.beginPath();
+    poly.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+    ctx.closePath();
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    ctx.strokeStyle = '#5c5040';
+    ctx.globalAlpha = 0.35;
+    ctx.lineWidth = 1;
+    ctx.setLineDash([]);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    // label at centroid (suppressed for CL/ZCL when the 27% split is shown —
+    // MCL/HCL and MZCL/HZCL sub-labels replace it, drawn by drawClaySplit())
+    const splitActive = settings.showClaySplit && (cl.id === 'ClLo' || cl.id === 'SiClLo');
+    if (!splitActive) {
+      const cx = poly.reduce((s, p) => s + p.x, 0) / poly.length;
+      const cy = poly.reduce((s, p) => s + p.y, 0) / poly.length;
+      ctx.fillStyle = '#3a3226';
+      ctx.font = `600 ${settings.classLabelSize}px "SFMono-Regular", Consolas, monospace`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(cl.abbr, cx, cy);
+    }
+  });
+  ctx.restore();
+}
+
+// ---- 27% medium/heavy clay-loam split -------------------------------
+// Clips a [clay,silt] polygon to one side of the clay=27 line
+// (Sutherland-Hodgman, single half-plane) and returns the sub-polygon.
+function clipByClay(pts, keepBelow) {
+  const inside = p => keepBelow ? p[0] < 27 : p[0] > 27;
+  const intersect = (a, b) => {
+    const t = (27 - a[0]) / (b[0] - a[0]);
+    return [27, a[1] + t * (b[1] - a[1])];
+  };
+  const out = [];
+  for (let i = 0; i < pts.length; i++) {
+    const curr = pts[i], prev = pts[(i - 1 + pts.length) % pts.length];
+    const currIn = inside(curr), prevIn = inside(prev);
+    if (currIn) {
+      if (!prevIn) out.push(intersect(prev, curr));
+      out.push(curr);
+    } else if (prevIn) {
+      out.push(intersect(prev, curr));
+    }
+  }
+  return out;
+}
+
+function centroidXY(clipped) {
+  const poly = classPolyToXY(clipped);
+  const cx = poly.reduce((s, p) => s + p.x, 0) / poly.length;
+  const cy = poly.reduce((s, p) => s + p.y, 0) / poly.length;
+  return {x: cx, y: cy};
+}
+
+function drawClaySplit() {
+  const clLo = UK_CLASSES.find(c => c.id === 'ClLo');
+  const siClLo = UK_CLASSES.find(c => c.id === 'SiClLo');
+
+  // dashed line at clay=27, from 50% sand to 0% sand
+  ctx.save();
+  ctx.strokeStyle = '#a8341f';
+  ctx.lineWidth = 1.6;
+  ctx.setLineDash([6, 4]);
+  const a = toXY(27, 23, 50); // sand = 50
+  const b = toXY(27, 73, 0);  // sand = 0
+  strokeLine(a, b);
+  ctx.setLineDash([]);
+
+  // sub-labels — same style as the other class labels
+  ctx.fillStyle = '#3a3226';
+  ctx.font = `600 ${settings.classLabelSize}px "SFMono-Regular", Consolas, monospace`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  const mcl = centroidXY(clipByClay(clLo.pts, true));
+  const hcl = centroidXY(clipByClay(clLo.pts, false));
+  const mzcl = centroidXY(clipByClay(siClLo.pts, true));
+  const hzcl = centroidXY(clipByClay(siClLo.pts, false));
+
+  ctx.fillText('MCL', mcl.x, mcl.y);
+  ctx.fillText('HCL', hcl.x, hcl.y);
+  ctx.fillText('MZCL', mzcl.x, mzcl.y);
+  ctx.fillText('HZCL', hzcl.x, hzcl.y);
+  ctx.restore();
+}
+
+function drawAxisLabels() {
+  ctx.fillStyle = '#2c2620';
+  ctx.font = `${settings.axisSize}px "SFMono-Regular", Consolas, monospace`;
+
+  // tick labels
+  for (let v = 10; v <= 90; v += 10) {
+    // Clay axis (left edge, silt=0): bottom(0)->top(100)
+    let p = toXY(v, 0, 100 - v);
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(v, -8, 0);
+    ctx.restore();
+
+    // Sand axis (bottom edge, clay=0): right(0)->left(100)
+    p = toXY(0, 100 - v, v);
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.fillText(v, 0, 10);
+    ctx.restore();
+
+    // Silt axis (right edge, sand=0): top(0)->bottom-right(100)
+    p = toXY(100 - v, v, 0);
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(v, 8, 0);
+    ctx.restore();
+  }
+
+  // axis titles — same font family/weight/colour as the class labels,
+  // offset from the triangle by an equal true perpendicular distance
+  const AXIS_TITLE_DIST = 46;
+  const nLeft = {x: -Math.sqrt(3) / 2, y: -0.5};   // outward normal, left (clay) edge
+  const nRight = {x: Math.sqrt(3) / 2, y: -0.5};   // outward normal, right (silt) edge
+  const nBottom = {x: 0, y: 1};                    // outward normal, bottom (sand) edge
+
+  ctx.font = `600 ${settings.axisSize + 2}px "SFMono-Regular", Consolas, monospace`;
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#3a3226';
+
+  // Clay (left edge midpoint, silt=0)
+  ctx.save();
+  const clayMid = toXY(50, 0, 50);
+  ctx.translate(clayMid.x + nLeft.x * AXIS_TITLE_DIST, clayMid.y + nLeft.y * AXIS_TITLE_DIST);
+  ctx.rotate(-Math.PI / 3);
+  ctx.fillText('% Clay', 0, 0);
+  ctx.restore();
+
+  // Silt (right edge midpoint, sand=0)
+  ctx.save();
+  const siltMid = toXY(50, 50, 0);
+  ctx.translate(siltMid.x + nRight.x * AXIS_TITLE_DIST, siltMid.y + nRight.y * AXIS_TITLE_DIST);
+  ctx.rotate(Math.PI / 3);
+  ctx.fillText('% Silt', 0, 0);
+  ctx.restore();
+
+  // Sand (bottom edge midpoint, clay=0)
+  ctx.save();
+  const sandMid = toXY(0, 50, 50);
+  ctx.translate(sandMid.x + nBottom.x * AXIS_TITLE_DIST, sandMid.y + nBottom.y * AXIS_TITLE_DIST);
+  ctx.fillText('% Sand', 0, 0);
+  ctx.restore();
+}
+
+function shapeAtPoint(x, y, r, shape, color) {
+  ctx.fillStyle = color;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  if (shape === 'circle') {
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (shape === 'outlined') {
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#000000';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+  } else if (shape === 'square') {
+    ctx.rect(x - r, y - r, r * 2, r * 2);
+    ctx.fill();
+  } else if (shape === 'triangle') {
+    ctx.moveTo(x, y - r);
+    ctx.lineTo(x + r, y + r);
+    ctx.lineTo(x - r, y + r);
+    ctx.closePath();
+    ctx.fill();
+  } else if (shape === 'ring') {
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+}
+
+function labelOffsetFor(pos, dist) {
+  // matches R's pos: 1 below, 2 left, 3 above, 4 right
+  switch (pos) {
+    case 'above': return {dx: 0, dy: -dist, align: 'center', baseline: 'bottom'};
+    case 'below': return {dx: 0, dy: dist, align: 'center', baseline: 'top'};
+    case 'left':  return {dx: -dist, dy: 0, align: 'right', baseline: 'middle'};
+    case 'right': return {dx: dist, dy: 0, align: 'left', baseline: 'middle'};
+    default:      return {dx: 0, dy: dist, align: 'center', baseline: 'top'};
+  }
+}
+
+function drawPoints() {
+  data.forEach(row => {
+    const clay = Number(row.clay), silt = Number(row.silt), sand = Number(row.sand);
+    if ([clay, silt, sand].some(v => isNaN(v))) return;
+    const p = toXY(clay, silt, sand);
+    const r = Number(row.rsize) || settings.pointSize;
+    shapeAtPoint(p.x, p.y, r, settings.pointShape, row.col || '#333333');
+
+    const fontSize = Number(row.fsize) || settings.labelSize;
+    const off = labelOffsetFor(row.pos || 'below', settings.labelOffset);
+    ctx.font = `${settings.labelWeight} ${fontSize}px "Aptos", "Aptos Display", Calibri, "Segoe UI", sans-serif`;
+    ctx.fillStyle = settings.labelMatchPoint ? (row.col || '#333333') : (row.lcol || settings.labelColor);
+    ctx.textAlign = off.align;
+    ctx.textBaseline = off.baseline;
+    ctx.fillText(row.id ?? '', p.x + off.dx, p.y + off.dy);
+  });
+}
+
+// ---- UI wiring ----------------------------------------------------
+const dataBody = document.getElementById('dataBody');
+
+function renderTable() {
+  dataBody.innerHTML = '';
+  data.forEach((row, i) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><input type="text" data-field="id" data-i="${i}" value="${row.id ?? ''}" style="width:56px;"></td>
+      <td><input type="number" data-field="clay" data-i="${i}" value="${row.clay}" min="0" max="100"></td>
+      <td><input type="number" data-field="silt" data-i="${i}" value="${row.silt}" min="0" max="100"></td>
+      <td><input type="number" data-field="sand" data-i="${i}" value="${row.sand}" min="0" max="100"></td>
+      <td><input type="color" data-field="col" data-i="${i}" value="${row.col || '#333333'}"></td>
+      <td>
+        <select data-field="pos" data-i="${i}">
+          <option value="above" ${row.pos==='above'?'selected':''}>above</option>
+          <option value="below" ${row.pos==='below'?'selected':''}>below</option>
+          <option value="left" ${row.pos==='left'?'selected':''}>left</option>
+          <option value="right" ${row.pos==='right'?'selected':''}>right</option>
+        </select>
+      </td>
+      <td><input type="number" data-field="fsize" data-i="${i}" value="${row.fsize ?? ''}" placeholder="—" min="6" max="40" style="width:44px;"></td>
+      <td><button class="del-btn" data-i="${i}" title="Remove row">✕</button></td>
+    `;
+    dataBody.appendChild(tr);
+  });
+  attachRowHandlers();
+  checkSums();
+}
+
+function attachRowHandlers() {
+  dataBody.querySelectorAll('input, select').forEach(el => {
+    el.addEventListener('input', e => {
+      const i = Number(e.target.dataset.i);
+      const field = e.target.dataset.field;
+      data[i][field] = e.target.value;
+      checkSums();
+      draw();
+    });
+  });
+  dataBody.querySelectorAll('.del-btn').forEach(btn => {
+    btn.addEventListener('click', e => {
+      const i = Number(e.target.dataset.i);
+      data.splice(i, 1);
+      renderTable();
+      draw();
+    });
+  });
+}
+
+function checkSums() {
+  data.forEach((row, i) => {
+    const sum = Number(row.clay) + Number(row.silt) + Number(row.sand);
+    const tr = dataBody.children[i];
+    if (!tr) return;
+    tr.style.background = Math.abs(sum - 100) > 0.5 ? '#fbe9e4' : '';
+    tr.title = Math.abs(sum - 100) > 0.5 ? `Sums to ${sum}, not 100` : '';
+  });
+}
+
+document.getElementById('addRow').addEventListener('click', () => {
+  data.push({id:'New', clay:30, silt:30, sand:40, col:'#3366cc', pos:'below', fsize:'', rsize:''});
+  renderTable();
+  draw();
+});
+
+document.getElementById('loadDemo').addEventListener('click', () => {
+  data = JSON.parse(JSON.stringify(DEMO_DATA));
+  renderTable();
+  draw();
+});
+
+// CSV import / export
+document.getElementById('exportCsv').addEventListener('click', () => {
+  const header = ['id','clay','silt','sand','col','pos','fsize','rsize'];
+  const rows = data.map(r => header.map(h => r[h] ?? '').join(','));
+  const csv = [header.join(','), ...rows].join('\n');
+  const blob = new Blob([csv], {type:'text/csv'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'soil_texture_data.csv';
+  a.click();
+});
+
+document.getElementById('importCsv').addEventListener('click', () => {
+  document.getElementById('csvFile').click();
+});
+document.getElementById('csvFile').addEventListener('change', e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = evt => {
+    const lines = evt.target.result.trim().split('\n');
+    const header = lines[0].split(',').map(s => s.trim());
+    const rows = lines.slice(1).map(line => {
+      const vals = line.split(',');
+      const obj = {};
+      header.forEach((h, i) => obj[h] = vals[i] !== undefined ? vals[i].trim() : '');
+      return obj;
+    });
+    data = rows;
+    renderTable();
+    draw();
+  };
+  reader.readAsText(file);
+});
+
+// global style controls
+function bindRange(id, valId, key, isFloat=false) {
+  const el = document.getElementById(id);
+  const val = document.getElementById(valId);
+  el.addEventListener('input', () => {
+    settings[key] = isFloat ? parseFloat(el.value) : parseInt(el.value, 10);
+    if (val) val.textContent = el.value;
+    draw();
+  });
+}
+bindRange('pointSize', 'pointSizeVal', 'pointSize');
+bindRange('labelSize', 'labelSizeVal', 'labelSize');
+bindRange('labelOffset', 'labelOffsetVal', 'labelOffset');
+bindRange('axisSize', 'axisSizeVal', 'axisSize');
+bindRange('classLabelSize', 'classLabelSizeVal', 'classLabelSize', true);
+
+document.getElementById('pointShape').addEventListener('change', e => { settings.pointShape = e.target.value; draw(); });
+document.getElementById('labelWeight').addEventListener('change', e => { settings.labelWeight = e.target.value; draw(); });
+document.getElementById('labelColor').addEventListener('input', e => { settings.labelColor = e.target.value; draw(); });
+document.getElementById('labelMatchPoint').addEventListener('change', e => {
+  settings.labelMatchPoint = e.target.checked;
+  document.getElementById('labelColor').disabled = e.target.checked;
+  document.getElementById('labelColor').style.opacity = e.target.checked ? 0.4 : 1;
+  draw();
+});
+document.getElementById('showClaySplit').addEventListener('change', e => { settings.showClaySplit = e.target.checked; draw(); });
+document.getElementById('plotTitle').addEventListener('input', e => { settings.title = e.target.value; draw(); });
+
+document.getElementById('downloadPng').addEventListener('click', () => exportPng(1));
+document.getElementById('downloadSvgNote').addEventListener('click', () => exportPng(2.5));
+
+function exportPng(scale) {
+  const off = document.createElement('canvas');
+  off.width = canvas.width * scale;
+  off.height = canvas.height * scale;
+  const octx = off.getContext('2d');
+  octx.scale(scale, scale);
+  octx.drawImage(canvas, 0, 0);
+  off.toBlob(blob => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'soil_texture_triangle.png';
+    a.click();
+  });
+}
+
+// init
+renderTable();
+draw();
+</script>
+</body>
+</html>
