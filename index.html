@@ -276,8 +276,8 @@
     </div>
     <div class="field-row">
       <label>Label font size<span class="hint">applies unless overridden per-row</span></label>
-      <input type="range" id="labelSize" min="8" max="28" value="14">
-      <span class="value-chip" id="labelSizeVal">14</span>
+      <input type="range" id="labelSize" min="8" max="28" value="20">
+      <span class="value-chip" id="labelSizeVal">20</span>
     </div>
     <div class="field-row">
       <label>Label weight</label>
@@ -305,15 +305,19 @@
       <input type="checkbox" id="showClaySplit">
       <label for="showClaySplit">Show 27% medium/heavy clay loam split</label>
     </div>
+    <div class="toggle-row">
+      <input type="checkbox" id="showGridTicks">
+      <label for="showGridTicks">Show 10% grid lines &amp; outer tick marks</label>
+    </div>
     <div class="field-row">
       <label>Axis label size</label>
-      <input type="range" id="axisSize" min="9" max="20" value="12">
-      <span class="value-chip" id="axisSizeVal">12</span>
+      <input type="range" id="axisSize" min="9" max="20" value="16">
+      <span class="value-chip" id="axisSizeVal">16</span>
     </div>
     <div class="field-row">
       <label>Class label size<span class="hint">S, LS, SL … and MCL/HCL etc.</span></label>
-      <input type="range" id="classLabelSize" min="7" max="20" value="11">
-      <span class="value-chip" id="classLabelSizeVal">11</span>
+      <input type="range" id="classLabelSize" min="7" max="20" value="16">
+      <span class="value-chip" id="classLabelSizeVal">16</span>
     </div>
     <div class="field-row">
       <label>Plot title</label>
@@ -377,6 +381,11 @@ function toXY(clay, silt, sand) {
   return {x, y};
 }
 
+// Outward unit normals for each edge (used for tick marks and axis titles)
+const N_LEFT = {x: -Math.sqrt(3) / 2, y: -0.5};   // clay edge
+const N_RIGHT = {x: Math.sqrt(3) / 2, y: -0.5};   // silt edge
+const N_BOTTOM = {x: 0, y: 1};                    // sand edge
+
 // ---- State ----------------------------------------------------------
 const DEMO_DATA = [
   {id:'Pit 1', clay:41, silt:42, sand:17, col:'#e6392b', pos:'above', size:null},
@@ -389,14 +398,15 @@ let data = JSON.parse(JSON.stringify(DEMO_DATA));
 const settings = {
   pointSize: 7,
   pointShape: 'circle',
-  labelSize: 14,
+  labelSize: 20,
   labelWeight: '700',
   labelColor: '#2c2620',
   labelMatchPoint: false,
   labelOffset: 12,
   showClaySplit: false,
-  axisSize: 12,
-  classLabelSize: 11,
+  showGridTicks: false,
+  axisSize: 16,
+  classLabelSize: 16,
   title: ''
 };
 
@@ -445,6 +455,7 @@ function draw() {
   drawTitle();
   drawClasses();
   if (settings.showClaySplit) drawClaySplit();
+  if (settings.showGridTicks) drawGridTicks();
   drawTriangleFrame();
   drawAxisLabels();
   drawPoints();
@@ -463,6 +474,38 @@ function strokeLine(a, b) {
   ctx.moveTo(a.x, a.y);
   ctx.lineTo(b.x, b.y);
   ctx.stroke();
+}
+
+function drawGridTicks() {
+  ctx.save();
+
+  // internal 10% gridlines, one family per corner variable
+  ctx.strokeStyle = '#c9bfa8';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([3, 3]);
+  for (let v = 10; v < 100; v += 10) {
+    strokeLine(toXY(v, 0, 100 - v), toXY(v, 100 - v, 0));       // clay = v
+    strokeLine(toXY(100 - v, v, 0), toXY(0, v, 100 - v));       // silt = v
+    strokeLine(toXY(0, 100 - v, v), toXY(100 - v, 0, v));       // sand = v
+  }
+  ctx.setLineDash([]);
+
+  // outer tick marks at each 10% mark, one per edge
+  const TICK_LEN = 7;
+  ctx.strokeStyle = '#2c2620';
+  ctx.lineWidth = 1.2;
+  for (let v = 10; v <= 90; v += 10) {
+    const clayP = toXY(v, 0, 100 - v);
+    strokeLine(clayP, {x: clayP.x + N_LEFT.x * TICK_LEN, y: clayP.y + N_LEFT.y * TICK_LEN});
+
+    const siltP = toXY(100 - v, v, 0);
+    strokeLine(siltP, {x: siltP.x + N_RIGHT.x * TICK_LEN, y: siltP.y + N_RIGHT.y * TICK_LEN});
+
+    const sandP = toXY(0, 100 - v, v);
+    strokeLine(sandP, {x: sandP.x + N_BOTTOM.x * TICK_LEN, y: sandP.y + N_BOTTOM.y * TICK_LEN});
+  }
+
+  ctx.restore();
 }
 
 function drawTriangleFrame() {
@@ -549,6 +592,32 @@ function centroidXY(clipped) {
   return {x: cx, y: cy};
 }
 
+// ---- Textural classification lookup (used by CSV export) --------------
+// Ray-casting point-in-polygon test in [clay, silt] space.
+function pointInPolygon(clay, silt, poly) {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i], [xj, yj] = poly[j];
+    const intersects = ((yi > silt) !== (yj > silt)) &&
+      (clay < (xj - xi) * (silt - yi) / (yj - yi) + xi);
+    if (intersects) inside = !inside;
+  }
+  return inside;
+}
+
+function classifyPoint(clay, silt, sand) {
+  if ([clay, silt, sand].some(v => isNaN(v))) return '';
+  for (const cl of UK_CLASSES) {
+    if (pointInPolygon(clay, silt, cl.pts)) {
+      // apply the 27% medium/heavy split within Clay Loam / Silty Clay Loam
+      if (cl.id === 'ClLo') return clay > 27 ? 'HCL' : 'MCL';
+      if (cl.id === 'SiClLo') return clay > 27 ? 'HZCL' : 'MZCL';
+      return cl.abbr;
+    }
+  }
+  return '';
+}
+
 function drawClaySplit() {
   const clLo = UK_CLASSES.find(c => c.id === 'ClLo');
   const siClLo = UK_CLASSES.find(c => c.id === 'SiClLo');
@@ -618,9 +687,6 @@ function drawAxisLabels() {
   // axis titles — same font family/weight/colour as the class labels,
   // offset from the triangle by an equal true perpendicular distance
   const AXIS_TITLE_DIST = 46;
-  const nLeft = {x: -Math.sqrt(3) / 2, y: -0.5};   // outward normal, left (clay) edge
-  const nRight = {x: Math.sqrt(3) / 2, y: -0.5};   // outward normal, right (silt) edge
-  const nBottom = {x: 0, y: 1};                    // outward normal, bottom (sand) edge
 
   ctx.font = `600 ${settings.axisSize + 2}px "SFMono-Regular", Consolas, monospace`;
   ctx.textAlign = 'center';
@@ -629,7 +695,7 @@ function drawAxisLabels() {
   // Clay (left edge midpoint, silt=0)
   ctx.save();
   const clayMid = toXY(50, 0, 50);
-  ctx.translate(clayMid.x + nLeft.x * AXIS_TITLE_DIST, clayMid.y + nLeft.y * AXIS_TITLE_DIST);
+  ctx.translate(clayMid.x + N_LEFT.x * AXIS_TITLE_DIST, clayMid.y + N_LEFT.y * AXIS_TITLE_DIST);
   ctx.rotate(-Math.PI / 3);
   ctx.fillText('% Clay', 0, 0);
   ctx.restore();
@@ -637,7 +703,7 @@ function drawAxisLabels() {
   // Silt (right edge midpoint, sand=0)
   ctx.save();
   const siltMid = toXY(50, 50, 0);
-  ctx.translate(siltMid.x + nRight.x * AXIS_TITLE_DIST, siltMid.y + nRight.y * AXIS_TITLE_DIST);
+  ctx.translate(siltMid.x + N_RIGHT.x * AXIS_TITLE_DIST, siltMid.y + N_RIGHT.y * AXIS_TITLE_DIST);
   ctx.rotate(Math.PI / 3);
   ctx.fillText('% Silt', 0, 0);
   ctx.restore();
@@ -645,7 +711,7 @@ function drawAxisLabels() {
   // Sand (bottom edge midpoint, clay=0)
   ctx.save();
   const sandMid = toXY(0, 50, 50);
-  ctx.translate(sandMid.x + nBottom.x * AXIS_TITLE_DIST, sandMid.y + nBottom.y * AXIS_TITLE_DIST);
+  ctx.translate(sandMid.x + N_BOTTOM.x * AXIS_TITLE_DIST, sandMid.y + N_BOTTOM.y * AXIS_TITLE_DIST);
   ctx.fillText('% Sand', 0, 0);
   ctx.restore();
 }
@@ -782,8 +848,12 @@ document.getElementById('loadDemo').addEventListener('click', () => {
 
 // CSV import / export
 document.getElementById('exportCsv').addEventListener('click', () => {
-  const header = ['id','clay','silt','sand','col','pos','fsize','rsize'];
-  const rows = data.map(r => header.map(h => r[h] ?? '').join(','));
+  const header = ['id','clay','silt','sand','class','col','pos','fsize','rsize'];
+  const rows = data.map(r => {
+    const cls = classifyPoint(Number(r.clay), Number(r.silt), Number(r.sand));
+    return [r.id ?? '', r.clay ?? '', r.silt ?? '', r.sand ?? '', cls,
+             r.col ?? '', r.pos ?? '', r.fsize ?? '', r.rsize ?? ''].join(',');
+  });
   const csv = [header.join(','), ...rows].join('\n');
   const blob = new Blob([csv], {type:'text/csv'});
   const a = document.createElement('a');
@@ -841,6 +911,7 @@ document.getElementById('labelMatchPoint').addEventListener('change', e => {
   draw();
 });
 document.getElementById('showClaySplit').addEventListener('change', e => { settings.showClaySplit = e.target.checked; draw(); });
+document.getElementById('showGridTicks').addEventListener('change', e => { settings.showGridTicks = e.target.checked; draw(); });
 document.getElementById('plotTitle').addEventListener('input', e => { settings.title = e.target.value; draw(); });
 
 document.getElementById('downloadPng').addEventListener('click', () => exportPng(1));
